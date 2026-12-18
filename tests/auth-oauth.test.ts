@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { OAUTH_INTENT_LOGIN, OAUTH_INTENT_REGISTER, getOAuthIntent, isReturningOAuthUser, REGISTER_GOOGLE_EXISTS_MESSAGE, REGISTER_INTENT_GRACE_MS, } from '../lib/oauth-intent.ts';
+import { OAUTH_INTENT_LOGIN, OAUTH_INTENT_REGISTER, getOAuthIntent, isReturningOAuthUser, REGISTER_GOOGLE_EXISTS_MESSAGE, REGISTER_INTENT_GRACE_MS, readOAuthHashResult, } from '../lib/oauth-intent.ts';
 function readProjectFile(relativePath: string): string {
     return readFileSync(fileURLToPath(new URL(`../${relativePath}`, import.meta.url)), 'utf8').replace(/\r\n/g, '\n');
 }
@@ -83,4 +83,27 @@ test('modul aturan intent tetap murni agar bisa diuji tanpa Supabase', () => {
     assert.doesNotMatch(OAUTH_INTENT_LIB, /^import /m);
     assert.match(OAUTH_INTENT_LIB, /export function isReturningOAuthUser/);
     assert.match(OAUTH_INTENT_LIB, /export function getOAuthIntent/);
+});
+test('readOAuthHashResult membaca token implicit dan error', () => {
+    assert.deepEqual(readOAuthHashResult('#access_token=abc.def&refresh_token=ghi.jkl&type=implicit'), {
+        accessToken: 'abc.def',
+        refreshToken: 'ghi.jkl',
+        error: null,
+    });
+    assert.deepEqual(readOAuthHashResult('#error=access_denied&error_description=Dibatalkan'), {
+        accessToken: null,
+        refreshToken: null,
+        error: 'Dibatalkan',
+    });
+    assert.equal(readOAuthHashResult(''), null);
+    assert.equal(readOAuthHashResult('%'), null);
+});
+test('callback memakai PKCE dan menerima token hash', () => {
+    assert.match(CALLBACK, /readOAuthHashResult\(window\.location\.hash\)/);
+    assert.match(CALLBACK, /supabase\.auth\.setSession\(/);
+    assert.match(CALLBACK, /window\.history\.replaceState/);
+    const client = readProjectFile('lib/supabase.ts');
+    assert.match(client, /flowType:\s*['"]pkce['"]/);
+    assert.match(client, /detectSessionInUrl:\s*false/);
+    assert.doesNotMatch(client, /detectSessionInUrl:\s*true/);
 });

@@ -16,6 +16,7 @@ export const supabase: SupabaseClient = createClient(supabaseUrl ?? 'http://loca
     auth: {
         persistSession: true,
         autoRefreshToken: true,
-        detectSessionInUrl: true,
+        detectSessionInUrl: false,
+        flowType: 'pkce',
     },
 });

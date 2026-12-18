@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { isSafeNextPath, mapCallbackError, } from "@/lib/auth-email";
 import { isOAuthCallback, mapOAuthError, getOAuthIntent, isReturningOAuthUser, REGISTER_GOOGLE_EXISTS_MESSAGE } from "@/lib/auth-oauth";
+import { readOAuthHashResult } from "@/lib/oauth-intent";
 import { isAccountBlockMessage } from "@/lib/account-block";
 function safeNextPath(raw: string | null): string {
     return isSafeNextPath(raw) ? (raw as string) : "/home";
@@ -155,6 +156,37 @@ function AuthCallbackContent() {
                     fail(REGISTER_GOOGLE_EXISTS_MESSAGE);
                     return true;
                 };
+                const hashResult = readOAuthHashResult(window.location.hash);
+                if (hashResult) {
+                    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                    if (hashResult.error) {
+                        fail(mapError(hashResult.error));
+                        return;
+                    }
+                    if (!hashResult.accessToken || !hashResult.refreshToken) {
+                        fail(mapOAuthError(''));
+                        return;
+                    }
+                    const { error: sessionError } = await supabase.auth.setSession({
+                        access_token: hashResult.accessToken,
+                        refresh_token: hashResult.refreshToken,
+                    });
+                    if (!isMountedRef.current) return;
+                    if (sessionError) {
+                        fail(mapError(sessionError.message));
+                        return;
+                    }
+                    const { data: { session: hashSession }, } = await supabase.auth.getSession();
+                    const hashUser = hashSession?.user ?? null;
+                    if (oauthFlow) {
+                        if (await rejectIfReturningOAuthUser(hashUser))
+                            return;
+                        await succeedOAuth(hashUser?.id ?? null);
+                        return;
+                    }
+                    succeed();
+                    return;
+                }
                 if (code) {
                     const { data: exchangeData, error } = await supabase.auth.exchangeCodeForSession(code);
                     if (!isMountedRef.current)

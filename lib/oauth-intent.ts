@@ -26,3 +26,23 @@ export function isReturningOAuthUser(user: OAuthUserTimestamps | null | undefine
         return false;
     return Math.abs(last - created) > REGISTER_INTENT_GRACE_MS;
 }
+export interface OAuthHashResult {
+    accessToken: string | null;
+    refreshToken: string | null;
+    error: string | null;
+}
+export function readOAuthHashResult(hash: string): OAuthHashResult | null {
+    try {
+        const raw = hash.replace(/^#/, '');
+        if (!raw) return null;
+        const params = new URLSearchParams(raw);
+        const accessToken = params.get('access_token')?.trim() || null;
+        const refreshToken = params.get('refresh_token')?.trim() || null;
+        const error = params.get('error_description')?.trim() || params.get('error')?.trim() || null;
+        if (!accessToken && !refreshToken && !error) return null;
+        return { accessToken, refreshToken, error };
+    }
+    catch {
+        return null;
+    }
+}
