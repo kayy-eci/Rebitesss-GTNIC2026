@@ -614,27 +614,27 @@ export function AddMenuForm() {
                 </p>
               )}
 
-              <div className="flex flex-col-reverse gap-3 border-t border-border pt-6 sm:flex-row sm:items-center">
-              <Link
-                href="/dashboard/penjual"
-                className="inline-flex items-center justify-center rounded-full border border-border bg-white px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
-              >
-                Batalkan
-              </Link>
-              <div className="flex flex-1 flex-col gap-2">
+            <div className="border-t border-border pt-6">
+              <div className="grid grid-cols-2 gap-3">
+                <Link
+                  href="/dashboard/penjual"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-border bg-white px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+                >
+                  Batalkan
+                </Link>
                 <button
                   type="submit"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
                 >
                   <Save className="h-4 w-4" />
                   Simpan Menu
                 </button>
-                <p className="text-center text-[11px] text-muted-foreground">
-                  {plan.maxProducts !== null
-                    ? `Kuota terpakai ${productCount}/${plan.maxProducts} produk · paket ${plan.label}`
-                    : `Kuota produk tanpa batas · paket ${plan.label}`}
-                </p>
               </div>
+              <p className="mt-2 text-center text-[11px] text-muted-foreground">
+                {plan.maxProducts !== null
+                  ? `Kuota terpakai ${productCount}/${plan.maxProducts} produk · paket ${plan.label}`
+                  : `Kuota produk tanpa batas · paket ${plan.label}`}
+              </p>
             </div>
 
             <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">

@@ -8,6 +8,41 @@ export interface VerificationEligibility {
     reviewCount: number;
     reasons: string[];
 }
+export interface AutoVerificationResult {
+    isVerified: boolean;
+    justVerified: boolean;
+    eligibility: VerificationEligibility;
+}
+
+/**
+ * Verifikasi otomatis: begitu semua syarat terpenuhi, toko langsung
+ * ditandai terverifikasi tanpa perlu tindakan admin.
+ */
+export async function autoVerifyUmkmIfEligible(
+    db: SupabaseClient,
+    umkmId: string
+): Promise<AutoVerificationResult> {
+    const { data: current } = await db
+        .from('umkm_profiles')
+        .select('is_verified')
+        .eq('id', umkmId)
+        .maybeSingle();
+    const alreadyVerified = (current as { is_verified?: boolean } | null)?.is_verified === true;
+    const eligibility = await checkUmkmVerificationEligibility(db, umkmId);
+    if (alreadyVerified || !eligibility.eligible) {
+        return { isVerified: alreadyVerified, justVerified: false, eligibility };
+    }
+    const { data: updated } = await db
+        .from('umkm_profiles')
+        .update({ is_verified: true })
+        .eq('id', umkmId)
+        .eq('is_verified', false)
+        .select('is_verified')
+        .maybeSingle();
+    const isVerified = (updated as { is_verified?: boolean } | null)?.is_verified === true;
+    return { isVerified: isVerified || alreadyVerified, justVerified: isVerified, eligibility };
+}
+
 export async function checkUmkmVerificationEligibility(
     db: SupabaseClient,
     umkmId: string

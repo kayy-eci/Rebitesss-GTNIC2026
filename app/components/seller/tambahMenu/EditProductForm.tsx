@@ -11,6 +11,7 @@ import {
 } from '@/lib/product-storage';
 import { getProductPhotos, replaceProductPhotos } from '@/lib/product-photos';
 import { sanitizeMenuText, validateMenuInput } from '@/lib/menu-validation';
+import { toast } from '@/hooks/use-toast';
 import { PhotoPicker } from './PhotoPicker';
 import { MENU_CATEGORIES, parseShippingNumber } from './types';
 import {
@@ -245,6 +246,11 @@ export function EditProductForm({
       }
 
       await replaceProductPhotos(updated.dbId ?? product.id, uploaded.slice(1));
+      toast({
+        title: 'Produk berhasil diperbarui',
+        description: 'Menu sudah tayang di halaman tokomu.',
+        variant: 'success',
+      });
       onDone();
     } finally {
       setSaving(false);
@@ -254,6 +260,15 @@ export function EditProductForm({
   return (
     <div className="space-y-4">
       <div className="mt-4 space-y-4">
+        <div>
+          <span className={labelClass}>Foto Produk</span>
+          <PhotoPicker
+            value={photos}
+            onChange={setPhotos}
+            onError={setError}
+          />
+        </div>
+
         <div>
           <label htmlFor="edit-product-name" className={labelClass}>
             Nama Produk
@@ -265,15 +280,6 @@ export function EditProductForm({
             onChange={(e) => setName(e.target.value)}
             className={inputClass}
             placeholder="Nama menu"
-          />
-        </div>
-
-        <div>
-          <span className={labelClass}>Foto Produk</span>
-          <PhotoPicker
-            value={photos}
-            onChange={setPhotos}
-            onError={setError}
           />
         </div>
 
@@ -301,6 +307,20 @@ export function EditProductForm({
               <ChevronDown className="h-3.5 w-3.5" aria-hidden />
             </span>
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="edit-product-description" className={labelClass}>
+            Deskripsi
+          </label>
+          <textarea
+            id="edit-product-description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={3}
+            className={cn(inputClass, 'resize-none')}
+            placeholder="Deskripsi menu"
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -364,20 +384,6 @@ export function EditProductForm({
 
           {showAdvanced && (
             <div className="mt-3 space-y-4 rounded-xl border border-border bg-white p-3">
-              <div>
-                <label htmlFor="edit-product-description" className={labelClass}>
-                  Deskripsi
-                </label>
-                <textarea
-                  id="edit-product-description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={3}
-                  className={cn(inputClass, 'resize-none')}
-                  placeholder="Deskripsi menu"
-                />
-              </div>
-
               <ToggleSwitch
                 checked={allDay}
                 onChange={setAllDay}
@@ -484,11 +490,11 @@ export function EditProductForm({
         )}
       </div>
 
-      <div className="mt-5 flex items-center justify-end gap-2 border-t border-border pt-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4">
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center whitespace-nowrap rounded-full border border-border bg-white px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-secondary"
+          className="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-full border border-border bg-white px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
         >
           Batal
         </button>
@@ -496,7 +502,7 @@ export function EditProductForm({
           type="button"
           onClick={() => void handleSave()}
           disabled={saving}
-          className="inline-flex items-center whitespace-nowrap rounded-full bg-primary px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-70"
+          className="inline-flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-full bg-primary px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-70"
         >
           {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
         </button>

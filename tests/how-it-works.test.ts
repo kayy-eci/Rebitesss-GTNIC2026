@@ -20,11 +20,13 @@ test('komponen how-it-works ada di app/components/ui dengan tahapan bernomor', (
     assert.match(KOMPONEN, /motion-reduce:transform-none/);
 });
 
-test('kartu syarat verifikasi memakai how-it-works dengan tiga langkah bahasa Indonesia', () => {
+test('kartu syarat verifikasi memakai how-it-works dengan tiga syarat bahasa Indonesia', () => {
     assert.match(KARTU, /<HowItWorks/);
-    assert.match(KARTU, /Siapkan data toko/);
-    assert.match(KARTU, /Tim ReBites meninjau/);
-    assert.match(KARTU, /Pakai badge Terverifikasi/);
+    assert.match(KARTU, /Menu disetujui/);
+    assert.match(KARTU, /Pesanan selesai/);
+    assert.match(KARTU, /Rating ulasan/);
+    assert.match(KOMPONEN, /done\?: boolean/);
+    assert.match(KARTU, /done: stepDone\[0\]/);
     assert.doesNotMatch(KARTU, /HowItWorksDemo/);
     assert.doesNotMatch(KARTU, /Enter your query|Choose the best offer/);
 });

@@ -1,18 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { BadgeCheck, CheckCircle2, Clock3, MessageCircle, Package, ShieldCheck, ShoppingBag, Utensils } from 'lucide-react';
+import { BadgeCheck, CheckCircle2, Clock3, MessageCircle, Package, ShieldCheck, ShoppingBag, Star, Utensils } from 'lucide-react';
 import { Card } from './Card';
 import { HowItWorks } from '@/app/components/ui/how-it-works';
 import { Skeleton } from '@/app/components/ui/skeleton';
 import { SalesEmptyState } from './SalesEmptyState';
 import { useSellerOrders } from '@/hooks/seller/use-seller-orders';
 import { useSellerProducts } from '@/hooks/seller/use-seller-products';
+import { SELLER_STATUS_UPDATED_EVENT, useSellerStatus } from '@/hooks/seller/use-seller-status';
 import { useStoreChatBadge } from '@/lib/store-chat-badge';
 import { sellerStorePath } from '@/lib/seller-store-path';
 import { useStoreRouteId } from '@/hooks/use-store-route-id';
 import { getSellerReviews, REVIEWS_UPDATED_EVENT } from '@/lib/review-storage';
+import { requestSellerAutoVerification } from '@/lib/seller-verification';
+import { toast } from '@/hooks/use-toast';
 import { VERIFICATION_MIN_ORDERS, VERIFICATION_MIN_PRODUCTS, VERIFICATION_MIN_RATING } from '@/lib/verification-requirements';
 
 export function SellerActionCard() {
@@ -118,7 +121,9 @@ export function VerificationProgressCard() {
     const storeId = useStoreRouteId();
     const { products, hydrated: productsHydrated } = useSellerProducts();
     const { orders, hydrated: ordersHydrated } = useSellerOrders();
+    const { isVerified } = useSellerStatus();
     const [state, setState] = useState<VerificationState>({ products: 0, orders: 0, rating: null, reviews: 0, loaded: false });
+    const autoCheckRef = useRef(false);
 
     useEffect(() => {
         let active = true;
@@ -154,6 +159,30 @@ export function VerificationProgressCard() {
     const ready = items.every((item) => item.done);
     const remaining = items.filter((item) => !item.done).length;
 
+    // Begitu semua syarat terpenuhi, minta server memverifikasi otomatis.
+    useEffect(() => {
+        if (!state.loaded || isVerified || !ready || autoCheckRef.current) return;
+        autoCheckRef.current = true;
+        void (async () => {
+            const result = await requestSellerAutoVerification();
+            if (!result) {
+                autoCheckRef.current = false;
+                return;
+            }
+            if (result.justVerified) {
+                toast({
+                    title: 'Toko Anda berhasil diverifikasi',
+                    description: 'Badge Terverifikasi sudah aktif otomatis.',
+                });
+                window.dispatchEvent(new Event(SELLER_STATUS_UPDATED_EVENT));
+                return;
+            }
+            if (!result.isVerified) autoCheckRef.current = false;
+        })();
+    }, [state.loaded, ready, isVerified]);
+
+    const stepDone = isVerified ? [true, true, true] : items.map((item) => item.done);
+
     return (
         <Card>
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -162,17 +191,31 @@ export function VerificationProgressCard() {
                         Syarat Toko Terverifikasi
                     </p>
                     <h2 className="mt-1 font-display text-lg font-medium tracking-tight text-primary">
-                        {ready ? 'Semua syarat terpenuhi' : `Lengkapi ${remaining} syarat lagi`}
+                        {isVerified ? 'Toko Anda sudah terverifikasi' : ready ? 'Semua syarat terpenuhi' : `Lengkapi ${remaining} syarat lagi`}
                     </h2>
                     <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        Toko yang memenuhi syarat mendapat badge Terverifikasi di katalog ReBites.
+                        {isVerified
+                            ? 'Badge Terverifikasi sudah aktif di katalog ReBites.'
+                            : 'Toko yang memenuhi syarat mendapat badge Terverifikasi di katalog ReBites.'}
                     </p>
                 </div>
-                <span className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold ${ready ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground'}`}>
+                <span className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold ${isVerified || ready ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground'}`}>
                     <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
-                    {state.reviews} ulasan
+                    {isVerified ? 'Terverifikasi' : `${state.reviews} ulasan`}
                 </span>
             </div>
+
+            {isVerified && (
+                <div className="mt-4 flex items-start gap-3 rounded-2xl bg-primary/10 p-4">
+                    <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
+                    <div>
+                        <p className="text-sm font-bold text-primary">Toko Anda sudah terverifikasi</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                            Sistem memverifikasi otomatis saat syarat terpenuhi. Admin tidak perlu mengatur ulang.
+                        </p>
+                    </div>
+                </div>
+            )}
 
             {!state.loaded ? (
                 <div className="mt-4 space-y-2">
@@ -186,37 +229,43 @@ export function VerificationProgressCard() {
                     steps={[
                         {
                             icon: <Utensils className="h-5 w-5" aria-hidden />,
-                            title: 'Siapkan data toko',
-                            description: 'Penuhi tiga syarat berikut agar datamu siap ditinjau.',
+                            title: 'Menu disetujui',
+                            description: `Minimal ${VERIFICATION_MIN_PRODUCTS} menu lolos verifikasi admin.`,
                             benefits: [
                                 `${state.products}/${VERIFICATION_MIN_PRODUCTS} menu disetujui admin`,
-                                `Lebih dari ${VERIFICATION_MIN_ORDERS} pesanan selesai (${state.orders})`,
+                                items[0].done ? 'Syarat menu terpenuhi' : 'Tambah dan rapikan menu tokomu',
+                            ],
+                            done: stepDone[0],
+                        },
+                        {
+                            icon: <ShoppingBag className="h-5 w-5" aria-hidden />,
+                            title: 'Pesanan selesai',
+                            description: `Lebih dari ${VERIFICATION_MIN_ORDERS} pesanan berhasil diselesaikan.`,
+                            benefits: [
+                                `${state.orders} pesanan selesai`,
+                                `Butuh lebih dari ${VERIFICATION_MIN_ORDERS} pesanan`,
+                            ],
+                            done: stepDone[1],
+                        },
+                        {
+                            icon: <Star className="h-5 w-5" aria-hidden />,
+                            title: 'Rating ulasan',
+                            description: `Rata-rata ulasan pembeli minimal ${VERIFICATION_MIN_RATING}.`,
+                            benefits: [
                                 `Rating ${state.rating ?? 0} dari minimal ${VERIFICATION_MIN_RATING}`,
+                                `${state.reviews} ulasan pembeli`,
                             ],
-                        },
-                        {
-                            icon: <ShieldCheck className="h-5 w-5" aria-hidden />,
-                            title: 'Tim ReBites meninjau',
-                            description: 'Admin memeriksa menu, pesanan, dan ulasan tokomu.',
-                            benefits: [
-                                'Tanpa biaya pengajuan',
-                                'Hasil tampil di halaman ini',
-                                'Ulasan jadi acuan penilaian',
-                            ],
-                        },
-                        {
-                            icon: <BadgeCheck className="h-5 w-5" aria-hidden />,
-                            title: 'Pakai badge Terverifikasi',
-                            description: 'Badge tampil di katalog dan halaman tokomu.',
-                            benefits: [
-                                'Lebih dipercaya pembeli',
-                                'Tampil di daftar toko',
-                                'Bisa dicabut jika melanggar aturan',
-                            ],
+                            done: stepDone[2],
                         },
                     ]}
                 />
             )}
+
+            <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                Verifikasi berjalan otomatis oleh sistem begitu semua syarat terpenuhi, tanpa perlu diatur admin.
+            </p>
+
             <Link href={sellerStorePath(storeId, 'ulasan')} className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                 Lihat ulasan toko
             </Link>

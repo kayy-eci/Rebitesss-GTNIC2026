@@ -143,7 +143,10 @@ export function EditMenuPage() {
         <div className="mx-auto mt-4 w-full max-w-3xl rounded-2xl border border-border bg-white p-5 sm:p-6" onChangeCapture={() => setDirty(true)}>
           <EditProductForm
             product={product}
-            onDone={kembali}
+            onDone={() => {
+              setDirty(false);
+              router.push(backHref);
+            }}
             onCancel={kembali}
             initialShowAdvanced={fokusBerat}
             extra={

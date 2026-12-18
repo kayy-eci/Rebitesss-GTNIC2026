@@ -8,6 +8,8 @@ export interface HowItWorksStep {
   title: string;
   description: string;
   benefits: string[];
+  /** Langkah sudah selesai: ikon, nomor, dan garis progres jadi hijau. */
+  done?: boolean;
 }
 
 interface HowItWorksProps extends React.HTMLAttributes<HTMLElement> {
@@ -20,14 +22,20 @@ interface HowItWorksProps extends React.HTMLAttributes<HTMLElement> {
  * Satu langkah: ikon, judul, penjelasan singkat, dan daftar hasil.
  * Warna memakai token tema ReBites, bukan palet bawaan shadcn.
  */
-const StepCard: React.FC<HowItWorksStep> = ({ icon, title, description, benefits }) => (
+const StepCard: React.FC<HowItWorksStep> = ({ icon, title, description, benefits, done }) => (
   <div
     className={cn(
-      "relative rounded-2xl border border-border bg-card p-5 text-card-foreground transition-all duration-300 ease-in-out",
-      "hover:scale-105 hover:border-primary/50 hover:bg-muted hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none"
+      "relative rounded-2xl border bg-card p-5 text-card-foreground transition-all duration-300 ease-in-out",
+      "hover:scale-105 hover:bg-muted hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none",
+      done ? "border-primary/60" : "border-border hover:border-primary/50"
     )}
   >
-    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-muted text-primary">
+    <div
+      className={cn(
+        "mb-4 flex h-12 w-12 items-center justify-center rounded-lg",
+        done ? "bg-primary text-primary-foreground" : "bg-muted text-primary"
+      )}
+    >
       {icon}
     </div>
     <h3 className="mb-2 text-lg font-semibold sm:text-xl">{title}</h3>
@@ -84,11 +92,28 @@ export const HowItWorks: React.FC<HowItWorksProps> = ({
             aria-hidden="true"
             className="absolute left-[16.6667%] top-1/2 h-0.5 w-[66.6667%] -translate-y-1/2 bg-border"
           />
+          {steps.slice(0, -1).map((step, index) => (
+            <div
+              key={index}
+              aria-hidden="true"
+              className={cn(
+                "absolute top-1/2 h-0.5 -translate-y-1/2 transition-colors duration-300",
+                step.done ? "bg-primary" : "bg-transparent"
+              )}
+              style={{
+                left: `${((index + 0.5) / steps.length) * 100}%`,
+                width: `${100 / steps.length}%`,
+              }}
+            />
+          ))}
           <div className="relative grid grid-cols-3">
-            {steps.map((_, index) => (
+            {steps.map((step, index) => (
               <div
                 key={index}
-                className="flex h-8 w-8 items-center justify-center justify-self-center rounded-full bg-muted text-sm font-semibold text-foreground ring-4 ring-background"
+                className={cn(
+                  "flex h-8 w-8 items-center justify-center justify-self-center rounded-full text-sm font-semibold ring-4 ring-background transition-colors duration-300",
+                  step.done ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                )}
               >
                 {index + 1}
               </div>

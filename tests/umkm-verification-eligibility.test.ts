@@ -71,3 +71,14 @@ test('peran chat dibaca dari mode rute, bukan kepemilikan toko', () => {
     assert.match(API_CHAT, /query\.eq\('buyer_id', user\.id\)/);
     assert.match(CHAT, /threads\?mode=\$\{mode\}/);
 });
+test('syarat terpenuhi langsung memverifikasi toko otomatis tanpa admin', () => {
+    const RUTE = baca('app/api/seller/verification/route.ts');
+    const KLIEN = baca('lib/seller-verification.ts');
+    assert.match(PEMERIKSA, /autoVerifyUmkmIfEligible/);
+    assert.match(PEMERIKSA, /update\(\{ is_verified: true \}\)/);
+    assert.match(RUTE, /autoVerifyUmkmIfEligible/);
+    assert.match(RUTE, /eq\('user_id', user\.id\)/);
+    assert.match(KLIEN, /requestSellerAutoVerification/);
+    assert.match(KARTU, /requestSellerAutoVerification/);
+    assert.match(KARTU, /Toko Anda sudah terverifikasi/);
+});

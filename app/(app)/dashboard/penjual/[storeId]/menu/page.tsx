@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { CalendarDays, Crown, Lock, Pencil, Plus, TriangleAlert, Utensils, XCircle, } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatRupiah } from '@/lib/data';
-import { isProductAvailable } from '@/lib/product-storage';
+import { isWithinSaleWindow } from '@/lib/product-storage';
 import { formatScheduleDate, resolveMenuScheduleStatus, } from '@/lib/menu-schedule';
 import { useSellerPlan } from '@/lib/seller-plan';
 import { useStoreProducts } from '@/hooks/seller/use-store-products';
@@ -22,18 +22,16 @@ function MenuCard({ product, editHref, }: {
     product: SellerProduct;
     editHref: string;
 }) {
-    const available = isProductAvailable(product);
     const scheduleStatus = resolveMenuScheduleStatus(product);
     const verificationStatus = product.verificationStatus ?? 'approved';
+    const withinHours = product.allDay || isWithinSaleWindow(product.startTime, product.endTime);
     const availability = scheduleStatus === 'scheduled'
         ? { label: 'Dijadwalkan', className: 'bg-caramel/20 text-caramel-dark' }
         : scheduleStatus === 'ended'
             ? { label: 'Jadwal berakhir', className: 'bg-muted text-muted-foreground' }
-            : available
-                ? { label: 'Tayang', className: 'bg-primary/10 text-primary' }
-                : product.stock <= 0
-                    ? { label: 'Stok habis', className: 'bg-destructive/10 text-destructive' }
-                    : { label: 'Di luar jam', className: 'bg-muted text-muted-foreground' };
+            : product.stock <= 0
+                ? { label: 'Stok habis', className: 'bg-destructive/10 text-destructive' }
+                : { label: 'Tayang', className: 'bg-primary/10 text-primary' };
     return (<Card className="flex h-full flex-col p-4 sm:p-5">
       
       <div className="flex items-start gap-3.5">
@@ -58,6 +56,11 @@ function MenuCard({ product, editHref, }: {
               <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current"/>
               {availability.label}
             </span>
+            {availability.label === 'Tayang' && !withinHours && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                Di luar jam
+              </span>
+            )}
           </div>
 
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
