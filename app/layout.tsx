@@ -69,6 +69,16 @@ const noJsCss = `
   }
 `;
 
+const installPromptScript = `
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    window.__rebitesInstallPrompt = event;
+  });
+  window.addEventListener('appinstalled', function () {
+    window.__rebitesInstallPrompt = null;
+  });
+`;
+
 export default function RootLayout({
   children,
 }: {
@@ -79,7 +89,7 @@ export default function RootLayout({
       lang="id"
       className={`${plusJakartaSans.variable} ${beVietnamPro.variable}`}
     >
-      <body className="font-sans antialiased"><noscript><style dangerouslySetInnerHTML={{ __html: noJsCss }} /></noscript>{children}<VisitorTracker /><ChatbotMount /><Toaster /></body>
+      <body className="font-sans antialiased"><script dangerouslySetInnerHTML={{ __html: installPromptScript }} /><noscript><style dangerouslySetInnerHTML={{ __html: noJsCss }} /></noscript>{children}<VisitorTracker /><ChatbotMount /><Toaster /></body>
     </html>
   );
 }

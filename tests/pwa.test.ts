@@ -58,7 +58,7 @@ test('Next memakai plugin Serwist dan layout mendaftarkan manifest', () => {
 
 test('tombol Instal memakai event pemasangan bawaan browser', () => {
     assert.match(INSTALL_HOOK, /beforeinstallprompt/);
-    assert.match(INSTALL_HOOK, /promptEvent\.prompt\(\)/);
+    assert.match(INSTALL_HOOK, /deferred\.prompt\(\)/);
     assert.match(INSTALL_HOOK, /appinstalled/);
     assert.match(INSTALL_HOOK, /canInstall/);
 });
@@ -70,13 +70,18 @@ test('dependensi PWA terpasang dan service worker hasil build tidak di-commit', 
     assert.ok(existsSync(fileURLToPath(new URL('../public/icons/icon-192.webp', import.meta.url))));
 });
 
-test('tombol hero landing berubah menjadi Instal Aplikasi saat browser mendukung', () => {
+test('tombol hero landing selalu menawarkan Instal Aplikasi', () => {
     const HERO = readProjectFile('app/components/landing/HeroSection.tsx');
     assert.match(HERO, /useInstallPrompt/);
-    assert.match(HERO, /canInstall \?/);
     assert.match(HERO, /Instal Aplikasi/);
-    assert.match(HERO, /onClick=\{\(\) => void install\(\)\}/);
-    assert.match(HERO, /Temukan Makanan/);
+    assert.match(HERO, /void handleInstall\(\)/);
+    assert.doesNotMatch(HERO, /href="\/home"/);
+    assert.match(HERO, /Temukan Makanan Surplus/);
+});
+
+test('event beforeinstallprompt ditangkap sebelum hydration', () => {
+    assert.match(LAYOUT, /__rebitesInstallPrompt/);
+    assert.match(INSTALL_HOOK, /__rebitesInstallPrompt/);
 });
 
 test('header keamanan terpasang dan versi Next tidak dibocorkan', () => {

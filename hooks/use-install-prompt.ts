@@ -1,26 +1,39 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
-// Browser memunculkan event ini hanya bila situs memenuhi syarat pemasangan
-// (HTTPS, manifest, dan service worker). Event disimpan agar tombol Instal
-// bisa memicu dialog pemasangan asli milik browser.
+type InstallWindow = Window & {
+  __rebitesInstallPrompt?: BeforeInstallPromptEvent | null;
+};
+
+function storedPrompt(): BeforeInstallPromptEvent | null {
+  if (typeof window === "undefined")
+    return null;
+  return (window as InstallWindow).__rebitesInstallPrompt ?? null;
+}
+
 export function useInstallPrompt() {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
+    const saved = storedPrompt();
+    if (saved)
+      setPromptEvent(saved);
     const onBeforeInstall = (event: Event) => {
       event.preventDefault();
-      setPromptEvent(event as BeforeInstallPromptEvent);
+      const deferred = event as BeforeInstallPromptEvent;
+      (window as InstallWindow).__rebitesInstallPrompt = deferred;
+      setPromptEvent(deferred);
     };
     const onInstalled = () => {
-      setInstalled(true);
+      (window as InstallWindow).__rebitesInstallPrompt = null;
       setPromptEvent(null);
+      setInstalled(true);
     };
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onInstalled);
@@ -30,13 +43,18 @@ export function useInstallPrompt() {
     };
   }, []);
 
-  const install = async () => {
-    if (!promptEvent) return;
-    await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    if (choice.outcome === "accepted") setInstalled(true);
+  const install = useCallback(async () => {
+    const deferred = promptEvent ?? storedPrompt();
+    if (!deferred)
+      return false;
+    await deferred.prompt();
+    const choice = await deferred.userChoice;
+    if (choice.outcome === "accepted")
+      setInstalled(true);
+    (window as InstallWindow).__rebitesInstallPrompt = null;
     setPromptEvent(null);
-  };
+    return choice.outcome === "accepted";
+  }, [promptEvent]);
 
-  return { canInstall: Boolean(promptEvent) && !installed, install };
+  return { canInstall: Boolean(promptEvent) && !installed, installed, install };
 }
