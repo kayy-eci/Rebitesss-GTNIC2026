@@ -15,6 +15,7 @@ const FOOD_CARD = readProjectFile('app/components/shared/FoodCard.tsx');
 const DISCOVERY = readProjectFile('app/components/landing/FoodDiscoverySection.tsx');
 const ROBOTS = readProjectFile('app/robots.ts');
 const SITEMAP = readProjectFile('app/sitemap.ts');
+const PRELOADER = readProjectFile('app/components/landing/preloader.tsx');
 
 test('judul hero menyebut makanan surplus dan tidak lagi berganti-ganti kata', () => {
     assert.match(HERO, /Temukan Makanan Surplus/);
@@ -77,4 +78,17 @@ test('sitemap memuat halaman publik dan seluruh kategori yang tersedia', () => {
 test('berkas metadata route benar-benar ada di pohon', () => {
     assert.equal(existsSync(fileURLToPath(new URL('../app/robots.ts', import.meta.url))), true);
     assert.equal(existsSync(fileURLToPath(new URL('../app/sitemap.ts', import.meta.url))), true);
+});
+test('preloader mempertahankan latar hijau yang naik ke atas secara halus', () => {
+    assert.match(PRELOADER, /const PROGRESS_MS = 900/);
+    assert.match(PRELOADER, /const EXIT_MS = 650/);
+    assert.match(PRELOADER, /bg-primary/);
+    assert.match(PRELOADER, /initial=\{\{ transform: 'translateY\(0vh\) scale\(1\)' \}\}/);
+    assert.match(PRELOADER, /animate=\{\{ transform: 'translateY\(0vh\) scale\(1\)' \}\}/);
+    assert.match(PRELOADER, /exit=\{\{ transform: 'translateY\(-160vh\) scale\(0\.5\)' \}\}/);
+    assert.match(PRELOADER, /ease: EASE_MOVE/);
+    assert.match(PRELOADER, /translateY\(110%\)/);
+    assert.match(PRELOADER, /useReducedMotion/);
+    assert.doesNotMatch(PRELOADER, /body\.style\.overflow/);
+    assert.doesNotMatch(PRELOADER, /animate-spin/);
 });
