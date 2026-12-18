@@ -62,6 +62,10 @@ test('tipe ProductDetail memuat status toko dan detail-data memetakannya dari um
     assert.match(detailData, /umkm\.is_active !== false/);
 });
 
+test('fallback jam toko katalog sampai pukul 23.00', () => {
+    assert.match(readProjectFile('lib/catalog.ts'), /row\.open_hours \?\? '09\.00-23\.00'/);
+});
+
 test('handleOrder di detail produk validasi dulu sebelum menavigasi ke checkout', () => {
     const page = readProjectFile('app/components/buyer/detail-product/detail-page.tsx');
     assert.match(page, /vendorPurchaseWindowState\(\{[\s\S]*?openHours: product\.storeOpenHours/);
